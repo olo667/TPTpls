@@ -22,8 +22,10 @@ final class Scheduler(delayMs: () => Long, timer: ScheduledExecutorService, work
     pending(key) = future
   }
 
+  /** Cancels pending debounces; work already handed to `worker` finishes. Never interrupts it: a task interrupted
+    * while writing to the client closes the connection if it is an interruptible channel (a `java.nio` pipe). */
   def shutdown(): Unit = {
     timer.shutdownNow()
-    worker.shutdownNow()
+    worker.shutdown()
   }
 }

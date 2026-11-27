@@ -1,7 +1,9 @@
 package tptp.server.workspace
 
 import java.util.concurrent.{CountDownLatch, Executors, TimeUnit}
-import java.util.concurrent.atomic.AtomicInteger
+import java.nio.ByteBuffer
+import java.nio.channels.Pipe
+import java.util.concurrent.atomic.{AtomicBoolean, AtomicInteger}
 
 class SchedulerSuite extends munit.FunSuite {
   private def scheduler(delay: Long) =
@@ -41,5 +43,25 @@ class SchedulerSuite extends munit.FunSuite {
     s.schedule("b")(done.countDown())
     assert(done.await(2, TimeUnit.SECONDS))
     s.shutdown()
+  }
+
+  test("shutdown lets a running task finish writing to the client: an interrupt would close the channel") {
+    val s = scheduler(0)
+    val pipe = Pipe.open()
+    val started = CountDownLatch(1)
+    val go = AtomicBoolean(false)
+    val done = CountDownLatch(1)
+    s.schedule("a") {
+      started.countDown()
+      while (!go.get) Thread.onSpinWait()
+      try pipe.sink.write(ByteBuffer.wrap(Array[Byte](1)))
+      catch { case _: java.io.IOException => () }
+      done.countDown()
+    }
+    assert(started.await(2, TimeUnit.SECONDS))
+    s.shutdown()
+    go.set(true)
+    assert(done.await(2, TimeUnit.SECONDS))
+    assert(pipe.sink.isOpen, "the write to the client's channel was interrupted, which closed it")
   }
 }
