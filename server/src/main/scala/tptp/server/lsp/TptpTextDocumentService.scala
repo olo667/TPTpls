@@ -28,4 +28,10 @@ final class TptpTextDocumentService(server: TptpLanguageServer) extends TextDocu
   override def definition(
       p: l.DefinitionParams): CompletableFuture[JEither[java.util.List[? <: l.Location], java.util.List[? <: l.LocationLink]]] =
     server.definition(p.getTextDocument.getUri, p.getPosition)
+
+  override def formatting(p: l.DocumentFormattingParams): CompletableFuture[java.util.List[? <: l.TextEdit]] =
+    server.formatting(p.getTextDocument.getUri)
+
+  override def rangeFormatting(p: l.DocumentRangeFormattingParams): CompletableFuture[java.util.List[? <: l.TextEdit]] =
+    server.rangeFormatting(p.getTextDocument.getUri, p.getRange)
 }

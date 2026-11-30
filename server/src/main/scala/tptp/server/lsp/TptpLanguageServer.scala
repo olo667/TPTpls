@@ -9,9 +9,10 @@ import org.eclipse.lsp4j.services.{LanguageClient, LanguageClientAware, Language
 import scala.jdk.CollectionConverters.*
 import scala.util.control.NonFatal
 import tptp.analysis.*
+import tptp.format.{Formatter, JJParser}
 import tptp.semantics.{PathUtil, ResolutionEnv}
 import tptp.server.workspace.*
-import tptp.syntax.Position
+import tptp.syntax.{LineIndex, Position, Span}
 
 final class TptpLanguageServer(env: Map[String, String] = sys.env, onExit: Int => Unit = code => sys.exit(code))
     extends LanguageServer
@@ -67,6 +68,11 @@ final class TptpLanguageServer(env: Map[String, String] = sys.env, onExit: Int =
     caps.setTextDocumentSync(sync)
     caps.setDocumentSymbolProvider(java.lang.Boolean.TRUE)
     caps.setDefinitionProvider(java.lang.Boolean.TRUE)
+    // only where the JJParser library was built for this platform
+    if (JJParser.available) {
+      caps.setDocumentFormattingProvider(java.lang.Boolean.TRUE)
+      caps.setDocumentRangeFormattingProvider(java.lang.Boolean.TRUE)
+    }
     caps.setPositionEncoding(l.PositionEncodingKind.UTF16)
     caps
   }
@@ -144,6 +150,42 @@ final class TptpLanguageServer(env: Map[String, String] = sys.env, onExit: Int =
         }
         JEither.forLeft[java.util.List[? <: l.Location], java.util.List[? <: l.LocationLink]](locations)
       },
+      worker,
+    )
+
+  /** One edit replacing the whole document, or none when it is already formatted or cannot be. */
+  private[lsp] def formatting(uri: String): CompletableFuture[java.util.List[? <: l.TextEdit]] =
+    formatEdit("formatting", uri) { text =>
+      Formatter.format(text).map(out => (Span(0, text.codePointCount(0, text.length)), out))
+    }
+
+  /** One edit replacing the records the range touches, or none when they are already formatted or cannot be. */
+  private[lsp] def rangeFormatting(uri: String, range: l.Range): CompletableFuture[java.util.List[? <: l.TextEdit]] =
+    formatEdit("rangeFormatting", uri) { text =>
+      val lines = LineIndex(text)
+      def offset(p: l.Position) = lines.offset(Position(p.getLine, p.getCharacter))
+      Formatter.formatRange(text, Span(offset(range.getStart), offset(range.getEnd)))
+    }
+
+  /** Runs `format` on the document's text: a changed span becomes an edit, a reason not to format is logged. On the
+    * worker thread, so JJParser calls are serialized with nothing else to wait for. */
+  private def formatEdit(what: String, uri: String)(
+      format: String => Either[String, (Span, String)]): CompletableFuture[java.util.List[? <: l.TextEdit]] =
+    CompletableFuture.supplyAsync(
+      () =>
+        request(what, java.util.List.of[l.TextEdit]()) {
+          docs.get(uri).fold(java.util.List.of[l.TextEdit]()) { doc =>
+            val points = doc.text.codePoints.toArray
+            format(doc.text) match {
+              case Right((span, out)) if out != new String(points, span.start, span.length) =>
+                java.util.List.of(l.TextEdit(Convert.range(LineIndex(doc.text), span), out))
+              case Right(_) => java.util.List.of[l.TextEdit]()
+              case Left(why) =>
+                client.foreach(_.logMessage(l.MessageParams(l.MessageType.Info, s"not formatted: $why")))
+                java.util.List.of[l.TextEdit]()
+            }
+          }
+        },
       worker,
     )
 

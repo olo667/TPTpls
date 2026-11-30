@@ -1,0 +1,3 @@
+[submodule "native/jjparser"]
+	path = native/jjparser
+	url = https://github.com/TPTPWorld/JJParser
