@@ -195,4 +195,5 @@ every invariant violation and examples of imprecise results; the exit code is 1 
   ([jzxia/TPTP_SyntaxBNF](https://github.com/jzxia/TPTP_SyntaxBNF)) from the TPTP BNF by Geoff Sutcliffe.
 - Formatting uses [JJParser](https://github.com/TPTPWorld/JJParser) by Geoff Sutcliffe
   (`native/jjparser`, a submodule pinned to an upstream commit, GPL-3.0); the jar and
-  the VS Code extension include the library built from it and `native/TPTPFormat.c`, which is GPL-3.0 too.
+  the VS Code extension include the library built from it and `native/TPTPFormat.c`, which is GPL-3.0 too,
+  with JJParser's license (`tptp/format/JJParser-LICENSE.txt` in the jar).

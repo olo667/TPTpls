@@ -1,6 +1,6 @@
 ThisBuild / scalaVersion := "3.3.8"
 ThisBuild / organization := "org.tptp"
-ThisBuild / version := "0.2.1"
+ThisBuild / version := "0.3.0"
 // Java 22 is the minimum: the formatter calls JJParser through the foreign function API (final in Java 22)
 ThisBuild / scalacOptions ++= Seq("-deprecation", "-feature", "-release", "22")
 ThisBuild / javacOptions ++= Seq("--release", "22")
@@ -61,7 +61,10 @@ lazy val core = project
         if (exit != 0) sys.error("building the JJParser library (native/) failed")
         Set(lib)
       }
-      build((native ** ("*.c" || "*.h" || "Makefile")).get.toSet).toSeq
+      // JJParser is GPL-3.0: its license goes with the library
+      val license = (Compile / resourceManaged).value / "tptp" / "format" / "JJParser-LICENSE.txt"
+      IO.copyFile(native / "jjparser" / "LICENSE", license)
+      build((native ** ("*.c" || "*.h" || "Makefile")).get.toSet).toSeq :+ license
     }.taskValue,
     // the full mutation run (tptp.mutation.MutationRun) runs forked with room for large axiom files
     Test / run / fork := true,
