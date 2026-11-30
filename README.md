@@ -56,7 +56,7 @@ Includes are resolved against the including file's directory, then each workspac
 ## Neovim
 
 To try the server without touching your own configuration, build the jar and start Neovim with the
-bundled test config (filetype detection, minimal highlighting, keys for definition/outline/diagnostics;
+bundled test config (filetype detection, minimal highlighting, keys for definition/outline/diagnostics/formatting;
 `<space>?` lists them). `editors/demo/showcase.p` exercises every feature: error repair, missing and
 cyclic includes, errors in included files, formula selections, outline and go-to-definition.
 

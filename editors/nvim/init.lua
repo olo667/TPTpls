@@ -111,6 +111,8 @@ local help = {
   '  ]d  [d     next / previous diagnostic',
   '  <space>e   diagnostic under the cursor (also shown when the cursor rests)',
   '  <space>q   all diagnostics of the file in a list',
+  '  <space>f   format the file; in visual mode the records the selection touches',
+  '             (also gq); a record with syntax errors stops it, see :TptpLog',
   '  <space>?   this help',
   '',
   '  :TptpLog   open the LSP log',
@@ -149,6 +151,8 @@ vim.api.nvim_create_autocmd('LspAttach', {
     vim.keymap.set('n', ']d', function() vim.diagnostic.jump({ count = 1, float = true }) end, opts)
     vim.keymap.set('n', '[d', function() vim.diagnostic.jump({ count = -1, float = true }) end, opts)
     vim.keymap.set('n', '<leader>q', vim.diagnostic.setloclist, opts)
+    -- in visual mode vim.lsp.buf.format formats the selection (range formatting)
+    vim.keymap.set({ 'n', 'x' }, '<leader>f', function() vim.lsp.buf.format() end, opts)
     vim.api.nvim_create_autocmd('CursorHold', {
       buffer = args.buf,
       callback = function() vim.diagnostic.open_float({ scope = 'cursor', focus = false }) end,
